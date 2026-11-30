@@ -499,7 +499,33 @@
         const MAX_HISTORY = 20;
         let currentMode = 'auto';
         let lastRolls = [];
-        
+
+        // ===== Скрытый режим для ДМ =====
+        // Ctrl+Q (зажать) — всегда максимум, Ctrl+W (зажать) — всегда минимум.
+        // Никак не отображается в UI.
+        let rigMode = null; // 'max' | 'min' | null
+
+        (function initRigMode() {
+            window.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && (e.code === 'KeyQ' || ['q','й'].includes((e.key || '').toLowerCase()))) {
+                    rigMode = 'max';
+                }
+                if (e.ctrlKey && (e.code === 'KeyW' || ['w','ц'].includes((e.key || '').toLowerCase()))) {
+                    rigMode = 'min';
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                const isQ = (e.code === 'KeyQ') || ['q','й'].includes((e.key || '').toLowerCase());
+                const isW = (e.code === 'KeyW') || ['w','ц'].includes((e.key || '').toLowerCase());
+                if (!e.ctrlKey || isQ || isW) {
+                    rigMode = null;
+                }
+            });
+
+            window.addEventListener('blur', () => { rigMode = null; });
+        })();
+
         // Доступные кубы
         const availableDice = [2, 4, 6, 8, 10, 12, 20, 100];
         
@@ -547,8 +573,10 @@
             return /D\d+/i.test(str);
         }
         
-        // Бросок куба
+        // Бросок куба (с учётом скрытого режима ДМ)
         function rollDie(sides) {
+            if (rigMode === 'max') return sides;
+            if (rigMode === 'min') return 1;
             return Math.floor(Math.random() * sides) + 1;
         }
         
